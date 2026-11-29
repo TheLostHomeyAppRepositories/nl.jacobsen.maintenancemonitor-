@@ -67,6 +67,18 @@
         "nl": "Datum nodig"
       },
       "example": "31-10-2026"
+    },
+    {
+      "name": "assignee",
+      "type": "string",
+      "title": {
+        "en": "Assigned to",
+        "nl": "Verantwoordelijke"
+      },
+      "example": {
+        "en": "Sander",
+        "nl": "Sander"
+      }
     }
   ]
 }

@@ -61,12 +61,16 @@ module.exports = {
     return homey.app.getHomeyDevices();
   },
 
+  async getUsers({ homey }) {
+    return homey.app.getUsers();
+  },
+
   async exportData({ homey }) {
     return {
       app: 'nl.jacobsen.maintenancemonitor',
       version: 2,
       exported: new Date().toISOString(),
-      settings: ['notify_soon', 'notify_due', 'notify_overdue', 'overdue_after_days', 'notify_time', 'daily_reminder']
+      settings: ['notify_soon', 'notify_due', 'notify_overdue', 'overdue_after_days', 'notify_time', 'daily_reminder', 'notify_assignee_only']
         .reduce((acc, key) => ({ ...acc, [key]: homey.settings.get(key) }), {}),
       items: homey.app.items.exportItems(),
     };

@@ -94,5 +94,9 @@
   "1.2.1": {
     "en": "Reset action on the device is tried up to 3 times (cloud devices do not always answer the first time). Done while the device still reports a used-up level: no new reminder until its counter is reset. Widget shows the value of signal tasks (e.g. salt 20 %).",
     "nl": "Resetactie op het apparaat wordt tot 3 keer geprobeerd (cloudapparaten reageren niet altijd de eerste keer). Gedaan terwijl het apparaat nog een opgebruikte waarde meldt: geen nieuwe melding tot de teller is gereset. Widget toont de waarde bij signaaltaken (bijv. zout 20 %)."
+  },
+  "1.3.0": {
+    "en": "Assign items or tasks to a Homey user: new tag 'Assigned to' in all task cards, new trigger 'A task of [person] is [status]', and an option to send the notifications of those tasks as a push message to that person only. Thanks to Luca_Lorenzi for the idea.",
+    "nl": "Onderdelen of taken toewijzen aan een Homey-gebruiker: nieuwe tag 'Verantwoordelijke' in alle taakkaarten, nieuwe trigger 'Een taak van [persoon] is [status]', en een optie om de meldingen van die taken alleen als pushbericht naar die persoon te sturen. Met dank aan Luca_Lorenzi voor het idee."
   }
 }

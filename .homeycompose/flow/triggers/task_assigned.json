@@ -1,0 +1,115 @@
+{
+  "title": {
+    "en": "A task of a person needs attention",
+    "nl": "Een taak van een persoon vraagt aandacht"
+  },
+  "titleFormatted": {
+    "en": "A task of [[user]] is [[status]]",
+    "nl": "Een taak van [[user]] is [[status]]"
+  },
+  "hint": {
+    "en": "For tasks with a person responsible (set in the app settings, per item or per task). Fires once when the task gets this status.",
+    "nl": "Voor taken met een verantwoordelijke (in te stellen in de app-instellingen, per onderdeel of per taak). Gaat één keer af als de taak deze status krijgt."
+  },
+  "args": [
+    {
+      "name": "user",
+      "type": "autocomplete",
+      "title": {
+        "en": "Person",
+        "nl": "Persoon"
+      },
+      "placeholder": {
+        "en": "Choose a person",
+        "nl": "Kies een persoon"
+      }
+    },
+    {
+      "name": "status",
+      "type": "dropdown",
+      "title": {
+        "en": "Status",
+        "nl": "Status"
+      },
+      "values": [
+        {
+          "id": "soon",
+          "label": {
+            "en": "due soon",
+            "nl": "binnenkort nodig"
+          }
+        },
+        {
+          "id": "due",
+          "label": {
+            "en": "due",
+            "nl": "nodig"
+          }
+        },
+        {
+          "id": "overdue",
+          "label": {
+            "en": "overdue",
+            "nl": "te laat"
+          }
+        }
+      ]
+    }
+  ],
+  "tokens": [
+    {
+      "name": "item",
+      "type": "string",
+      "title": {
+        "en": "Item",
+        "nl": "Onderdeel"
+      },
+      "example": {
+        "en": "Air conditioner",
+        "nl": "Airco slaapkamer"
+      }
+    },
+    {
+      "name": "task",
+      "type": "string",
+      "title": {
+        "en": "Task",
+        "nl": "Taak"
+      },
+      "example": {
+        "en": "Clean filters",
+        "nl": "Filters schoonmaken"
+      }
+    },
+    {
+      "name": "days",
+      "type": "number",
+      "title": {
+        "en": "Days",
+        "nl": "Dagen"
+      },
+      "example": 7
+    },
+    {
+      "name": "due_date",
+      "type": "string",
+      "title": {
+        "en": "Due date",
+        "nl": "Datum nodig"
+      },
+      "example": "31-10-2026"
+    },
+    {
+      "name": "assignee",
+      "type": "string",
+      "title": {
+        "en": "Assigned to",
+        "nl": "Verantwoordelijke"
+      },
+      "example": {
+        "en": "Sander",
+        "nl": "Sander"
+      }
+    }
+  ]
+}

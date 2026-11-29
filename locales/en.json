@@ -169,7 +169,12 @@
     "from_device": "From the device (__device__)",
     "from_device_hint": "The linked device reports __count__ maintenance signals itself: pick them under + Add task.",
     "tab_todo": "To do",
-    "todo_empty": "Nothing to do: all tasks are fine."
+    "todo_empty": "Nothing to do: all tasks are fine.",
+    "assignee": "Assigned to",
+    "assignee_everyone": "Everyone",
+    "assignee_inherit": "Same as the item (__name__)",
+    "assignee_hint": "Applies to all tasks of this item, unless you choose someone else for a task. Available in the flow cards as the tag \"Assigned to\".",
+    "notify_assignee_only": "Send notifications of tasks with a person responsible only as a push message to that person"
   },
   "usage": {
     "link": "Link to a Homey device",

@@ -22,7 +22,7 @@ class MaintenanceMonitorApp extends Homey.App {
   async onInit() {
     // Defaults for the notification settings (only set when missing).
     const defaults = {
-      notify_soon: true, notify_due: true, notify_overdue: true, overdue_after_days: 7, notify_time: '09:00', daily_reminder: false,
+      notify_soon: true, notify_due: true, notify_overdue: true, overdue_after_days: 7, notify_time: '09:00', daily_reminder: false, notify_assignee_only: false,
     };
     for (const [key, value] of Object.entries(defaults)) {
       if (this.homey.settings.get(key) === null) this.homey.settings.set(key, value);
@@ -77,22 +77,56 @@ class MaintenanceMonitorApp extends Homey.App {
     return this.homey.__('device.days_late', { days: -days });
   }
 
+  // The person responsible: chosen for the task, else for the item, else nobody (= everyone).
+  assigneeOf(item, task) {
+    return (task && task.assignee) || item.assignee || null;
+  }
+
   async announce({ item, task, state }) {
     // Was it the date or the amount (counter/usage) that triggered this status?
     const byAmount = state.amountStatus && severity(state.amountStatus) >= severity(state.status);
     const days = byAmount || state.days === null ? 0 : Math.abs(state.days);
+    const assignee = this.assigneeOf(item, task);
 
-    // Own notification in the Homey timeline (can also be pushed via Homey settings > Notifications).
+    // Own notification: in the Homey timeline, or as a push message to the person responsible only.
     if (this.homey.settings.get(`notify_${state.status}`) !== false) {
       const key = byAmount ? `notify.${state.status}_counter` : `notify.${state.status}`;
-      await this.homey.notifications.createNotification({
-        excerpt: this.homey.__(key, { item: item.name, task: task.name, days }),
-      });
+      await this.notify(this.homey.__(key, { item: item.name, task: task.name, days }), assignee);
     }
-    await this.homey.flow.getTriggerCard(`task_${state.status}`)
-      .trigger({
-        item: item.name, task: task.name, days, due_date: formatDate(state.dueDate),
-      }, { itemId: item.id, taskId: task.id });
+    const tokens = {
+      item: item.name, task: task.name, days, due_date: formatDate(state.dueDate), assignee: assignee ? assignee.name : '',
+    };
+    await this.homey.flow.getTriggerCard(`task_${state.status}`).trigger(tokens, { itemId: item.id, taskId: task.id });
+    if (assignee) {
+      await this.homey.flow.getTriggerCard('task_assigned')
+        .trigger(tokens, { userId: assignee.id, status: state.status })
+        .catch(err => this.error('Assigned trigger failed:', err.message));
+    }
+  }
+
+  // Timeline notification, or a push message to one person (Homey's own "Send a push notification" card).
+  async notify(text, assignee) {
+    if (assignee && this.homey.settings.get('notify_assignee_only') === true) {
+      try {
+        const api = await this.getApi();
+        await api.flow.runFlowCardAction({
+          uri: 'homey:manager:mobile', id: 'homey:manager:mobile:push_text', args: { user: { id: assignee.id, name: assignee.name }, text },
+        });
+        return;
+      } catch (err) {
+        this.error(`Push to ${assignee.name} failed, using the timeline:`, err.message);
+      }
+    }
+    await this.homey.notifications.createNotification({ excerpt: text });
+  }
+
+  // Homey users, to choose who is responsible for an item or task.
+  async getUsers() {
+    const api = await this.getApi();
+    return Object.values(await api.users.getUsers())
+      .filter(u => u.enabled !== false)
+      .map(u => ({ id: u.id, name: u.name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
   }
 
   // Once a day at the notification time: release the date-based notifications and send the daily reminder.
@@ -158,9 +192,11 @@ class MaintenanceMonitorApp extends Homey.App {
   // Every "done" (app, widget, flow or device): flows can follow up, e.g. reset the counter in the device itself.
   async triggerDone({ item, task, automatic }) {
     const next = evaluateTask(task, this.items.today(), this.items.options());
+    const assignee = this.assigneeOf(item, task);
     await this.homey.flow.getTriggerCard('task_done').trigger(
       {
         item: item.name, task: task.name, key: task.key || '', automatic: Boolean(automatic), next_due: formatDate(next.dueDate),
+        assignee: assignee ? assignee.name : '',
       },
       { itemId: item.id, taskId: task.id },
     );
@@ -251,6 +287,11 @@ class MaintenanceMonitorApp extends Homey.App {
       card.registerArgumentAutocompleteListener('item', items);
       card.registerRunListener(async (args, state) => !args.item || args.item.id === ANY || args.item.id === state.itemId);
     }
+
+    const assigned = this.homey.flow.getTriggerCard('task_assigned');
+    assigned.registerArgumentAutocompleteListener('user', async query => (await this.getUsers())
+      .filter(u => u.name.toLowerCase().includes(String(query || '').toLowerCase())));
+    assigned.registerRunListener(async (args, state) => args.user && args.user.id === state.userId && args.status === state.status);
 
     const hasOpen = this.homey.flow.getConditionCard('has_open_tasks');
     hasOpen.registerArgumentAutocompleteListener('item', items);

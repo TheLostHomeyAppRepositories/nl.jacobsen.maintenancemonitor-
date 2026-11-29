@@ -165,6 +165,7 @@
     <div class="ha-row"><span data-i18n="settings.overdue_after"></span><input class="homey-form-input" type="number" inputmode="numeric" id="overdue_after_days" min="1" max="365" /></div>
     <div class="ha-row"><span data-i18n="settings.notify_time"></span><input class="homey-form-input" type="time" id="notify_time" step="60" /></div>
     <div class="ha-row"><label class="homey-form-checkbox"><input class="homey-form-checkbox-input" type="checkbox" id="daily_reminder" /><span class="homey-form-checkbox-checkmark"></span><span class="homey-form-checkbox-text" data-i18n="settings.daily_reminder"></span></label></div>
+    <div class="ha-row"><label class="homey-form-checkbox"><input class="homey-form-checkbox-input" type="checkbox" id="notify_assignee_only" /><span class="homey-form-checkbox-checkmark"></span><span class="homey-form-checkbox-text" data-i18n="settings.notify_assignee_only"></span></label></div>
     <div class="ha-row ha-hint" data-i18n="settings.notify_push_hint"></div>
   </div>
 
@@ -181,7 +182,7 @@
   </div>
 
 <script>
-  let H; let items = []; let templates = []; let homeyDevices = null;
+  let H; let items = []; let templates = []; let homeyDevices = null; let homeyUsers = null;
   let editing = null; // { itemId, taskId | 'new', draft }
   let query = ''; // search text
   const openSettings = new Set(); // items whose settings block is open
@@ -264,8 +265,9 @@
 
 
   // ---------- texts ----------
-  function metaText(task, dev) {
-    const auto = (task.autoDone ? ` · ${t('auto.short')}` : '') + (task.resetAction ? ` · ${t('auto.reset_short')}` : '');
+  function metaText(task, dev, item) {
+    const who = (task.assignee || (item && item.assignee)) ? ` · 👤 ${(task.assignee || item.assignee).name}` : '';
+    const auto = (task.autoDone ? ` · ${t('auto.short')}` : '') + (task.resetAction ? ` · ${t('auto.reset_short')}` : '') + who;
     if (task.type === 'usage' && task.source && task.source.metric === 'signal') {
       const c = capOf(dev, task.source.capability);
       const last = task.track ? task.track.last : null;
@@ -336,6 +338,24 @@
       </div></div>`;
   }
 
+  // Who is responsible for this item: gets its notifications (optional) and is in the flow tag 'Assigned to'.
+  function userOptions(selectedId, emptyLabel) {
+    const list = homeyUsers || [];
+    const known = list.some(u => u.id === selectedId);
+    return `<option value="">${esc(emptyLabel)}</option>${list.map(u => `<option value="${esc(u.id)}" ${u.id === selectedId ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}`
+      + (selectedId && !known ? `<option value="${esc(selectedId)}" selected>${esc(selectedId)}</option>` : '');
+  }
+
+  function assigneeRow(item) {
+    return `<div class="ha-task" data-assigneerow="${item.id}">
+      <label class="homey-form-label" style="margin-top:0">${esc(t('settings.assignee'))}</label>
+      <div class="ha-grid2">
+        <select class="homey-form-select assignee-select">${userOptions(item.assignee && item.assignee.id, t('settings.assignee_everyone'))}</select>
+        <button class="homey-button-secondary-small-shadow" data-act="assignee">${esc(t('usage.save'))}</button>
+      </div>
+      <p class="ha-sub" style="margin:6px 0 0">${esc(t('settings.assignee_hint'))}</p></div>`;
+  }
+
   // ---------- task editor (fields carry data-f; the draft is kept in `editing.draft`) ----------
   function draftFromTask(task, item) {
     const d = { ...task };
@@ -346,7 +366,7 @@
         direction: task.source.direction || 'down', holdMin: task.source.holdMin ?? 10, autoClear: task.source.autoClear !== false,
       });
     }
-    Object.assign(d, autoDraft(task.autoDone), { raId: task.resetAction ? task.resetAction.id : '' });
+    Object.assign(d, autoDraft(task.autoDone), { raId: task.resetAction ? task.resetAction.id : '', assigneeId: task.assignee ? task.assignee.id : '' });
     return d;
   }
 
@@ -370,6 +390,9 @@
     const action = d.raId && dev ? (dev.actions || []).find(a => a.id === d.raId) : null;
     task.resetAction = action ? { id: action.id, title: action.title } : (d.raId && d.resetAction && d.resetAction.id === d.raId ? d.resetAction : null);
     delete task.raId;
+    const person = d.assigneeId ? (homeyUsers || []).find(u => u.id === d.assigneeId) || (d.assignee && d.assignee.id === d.assigneeId ? d.assignee : null) : null;
+    task.assignee = person ? { id: person.id, name: person.name } : null;
+    delete task.assigneeId;
     // Template hints (usage/level suggestions) are not task fields.
     if (typeof task.usage === 'object') delete task.usage;
     ['metric', 'srcCap', 'op', 'cmpValue', 'offDelayMin', 'minRunMin', 'direction', 'holdMin', 'autoClear', 'adOn', 'adCap', 'adOp', 'adValue', 'level',
@@ -505,6 +528,8 @@
       ${dev && !(d.type === 'usage' && d.metric === 'signal') ? autoDoneFields(d, dev) : ''}
       ${dev && (dev.actions || []).length ? `<label class="homey-form-label">${esc(t('auto.reset_title'))}</label>
         <select class="homey-form-select" data-f="raId"><option value="">${esc(t('auto.reset_none'))}</option>${dev.actions.map(a => `<option value="${esc(a.id)}" ${a.id === d.raId ? 'selected' : ''}>${esc(a.title)}</option>`).join('')}</select>` : ''}
+      ${homeyUsers && homeyUsers.length ? `<label class="homey-form-label">${esc(t('settings.assignee'))}</label>
+        <select class="homey-form-select" data-f="assigneeId">${userOptions(d.assigneeId, item.assignee ? t('settings.assignee_inherit', { name: item.assignee.name }) : t('settings.assignee_everyone'))}</select>` : ''}
       <label class="homey-form-label">${esc(t('settings.note'))}</label>
       <input class="homey-form-input" type="text" data-f="note" value="${esc(d.note || '')}" maxlength="500" />
       <div class="ha-actions">
@@ -536,7 +561,7 @@
       return `<div class="ha-task" data-item="${item.id}" data-task="${task.id}">
         <div class="ha-todo-item">${icon(item.iconUri)}<span>${esc(item.name)}</span></div>
         <div class="line"><span class="title">${esc(task.name)}</span>${stateIcon(task.status)}</div>
-        <div class="meta">${esc(metaText(task, linkedDevice(item)))}</div>
+        <div class="meta">${esc(metaText(task, linkedDevice(item), item))}</div>
         ${bar}
         <div class="ha-actions">
           <button class="homey-button-primary-small-shadow" data-act="done">${esc(t('settings.done'))}</button>
@@ -564,7 +589,7 @@
         const bar = task.type === 'usage' || task.type === 'counter' ? `<div class="ha-bar"><span style="width:${Math.min(100, Math.round((task.progress || 0) * 100))}%"></span></div>` : '';
         return `<div class="ha-task" data-item="${item.id}" data-task="${task.id}">
           <div class="line"><span class="title">${esc(task.name)}</span>${stateIcon(task.status)}</div>
-          <div class="meta">${esc(metaText(task, dev))}${task.note ? `<br>${esc(task.note)}` : ''}${task.history && task.history.length > 1 ? `<br>${esc(t('settings.history'))}: ${task.history.slice(1, 6).map(x => esc(fmt(x))).join(', ')}` : ''}</div>
+          <div class="meta">${esc(metaText(task, dev, item))}${task.note ? `<br>${esc(task.note)}` : ''}${task.history && task.history.length > 1 ? `<br>${esc(t('settings.history'))}: ${task.history.slice(1, 6).map(x => esc(fmt(x))).join(', ')}` : ''}</div>
           ${bar}
           ${isEditing ? editForm(editing.draft, item) : `<div class="ha-actions">
             <button class="homey-button-primary-small-shadow" data-act="done">${esc(t('settings.done'))}</button>
@@ -576,7 +601,7 @@
       return `<div class="ha-card" data-item="${item.id}">
         <div class="ha-head">${icon(item.iconUri)}<div><div class="name">${esc(item.name)}</div><div class="ha-sub">${esc(item.categoryName)}${item.link ? ` · ${esc(item.link.name)}` : ''}</div></div>${item.tasks.length ? stateIcon(worst) : ''}</div>
         <div class="ha-task" style="padding-top:0;border-top:none"><button class="homey-button-transparent-small" style="padding-left:0" data-act="toggle-settings" data-id="${item.id}">${esc(t('settings.item_settings'))} ${openSettings.has(item.id) ? '▴' : '▾'}</button></div>
-        ${openSettings.has(item.id) ? `${nameRow(item)}${iconRow(item)}${installRow(item)}${linkRow(item)}
+        ${openSettings.has(item.id) ? `${nameRow(item)}${iconRow(item)}${installRow(item)}${linkRow(item)}${assigneeRow(item)}
           <div class="ha-task"><button class="homey-button-danger-small-shadow" data-act="delete-item" data-id="${item.id}">${esc(t('settings.delete_item'))}</button></div>` : ''}
         ${tasks}
         <div class="ha-task" data-item="${item.id}" data-task="new">
@@ -632,6 +657,14 @@
         const year = row.querySelector('.inst-year').value;
         const month = row.querySelector('.inst-month').value || '01';
         replaceItem(await api('PUT', `/items/${row.dataset.install}`, { installDate: year ? `${year}-${month}-01` : null }));
+        render(); H.alert(t('settings.saved'));
+        return;
+      }
+      if (btn.dataset.act === 'assignee') {
+        const row = btn.closest('[data-assigneerow]');
+        const id = row.querySelector('.assignee-select').value;
+        const person = (homeyUsers || []).find(u => u.id === id);
+        replaceItem(await api('PUT', `/items/${row.dataset.assigneerow}`, { assignee: person ? { id: person.id, name: person.name } : null }));
         render(); H.alert(t('settings.saved'));
         return;
       }
@@ -768,6 +801,7 @@
     render();
     // The device list (for linking and usage) loads in the background.
     api('GET', '/homey-devices').then(list => { homeyDevices = list; render(); }).catch(err => console.log('Could not load devices', err));
+    api('GET', '/users').then(list => { homeyUsers = list; render(); }).catch(err => console.log('Could not load users', err));
   }
 
   function onHomeyReady(Homey) {
@@ -781,6 +815,8 @@
     H.get('notify_time', (err, value) => { $('notify_time').value = value || '09:00'; });
     $('notify_time').addEventListener('change', () => { if (/^\d{2}:\d{2}$/.test($('notify_time').value)) H.set('notify_time', $('notify_time').value); });
     H.get('daily_reminder', (err, value) => { $('daily_reminder').checked = value === true; });
+    H.get('notify_assignee_only', (err, value) => { $('notify_assignee_only').checked = value === true; });
+    $('notify_assignee_only').addEventListener('change', () => H.set('notify_assignee_only', $('notify_assignee_only').checked));
     $('daily_reminder').addEventListener('change', () => H.set('daily_reminder', $('daily_reminder').checked));
     $('overdue_after_days').addEventListener('change', () => H.set('overdue_after_days', Math.max(1, Number($('overdue_after_days').value) || 7)));
     $('search').placeholder = t('settings.search');

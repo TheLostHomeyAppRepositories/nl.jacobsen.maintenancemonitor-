@@ -169,7 +169,12 @@
     "from_device": "Van het apparaat (__device__)",
     "from_device_hint": "Het gekoppelde apparaat meldt zelf __count__ onderhoudssignalen: kies ze bij + Taak toevoegen.",
     "tab_todo": "Te doen",
-    "todo_empty": "Niets te doen: alle taken zijn in orde."
+    "todo_empty": "Niets te doen: alle taken zijn in orde.",
+    "assignee": "Verantwoordelijke",
+    "assignee_everyone": "Iedereen",
+    "assignee_inherit": "Zoals het onderdeel (__name__)",
+    "assignee_hint": "Geldt voor alle taken van dit onderdeel, tenzij je bij een taak iemand anders kiest. Staat in de flowkaarten als tag \"Verantwoordelijke\".",
+    "notify_assignee_only": "Meldingen van taken met een verantwoordelijke alleen als pushbericht naar die persoon sturen"
   },
   "usage": {
     "link": "Koppelen aan Homey-apparaat",
