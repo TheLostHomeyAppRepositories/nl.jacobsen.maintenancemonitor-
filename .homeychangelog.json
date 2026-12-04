@@ -98,5 +98,9 @@
   "1.3.0": {
     "en": "Assign items or tasks to a Homey user: new tag 'Assigned to' in all task cards, new trigger 'A task of [person] is [status]', and an option to send the notifications of those tasks as a push message to that person only. Thanks to Luca_Lorenzi for the idea.",
     "nl": "Onderdelen of taken toewijzen aan een Homey-gebruiker: nieuwe tag 'Verantwoordelijke' in alle taakkaarten, nieuwe trigger 'Een taak van [persoon] is [status]', en een optie om de meldingen van die taken alleen als pushbericht naar die persoon te sturen. Met dank aan Luca_Lorenzi voor het idee."
+  },
+  "1.3.1": {
+    "en": "Widget: a task on usage and date that is due because of the usage now shows how far the usage is (e.g. 100%) instead of the date. Thanks to Drako74.",
+    "nl": "Widget: een taak op gebruik én datum die nodig is door het gebruik, toont nu hoe ver het gebruik is (bijv. 100%) in plaats van de datum. Met dank aan Drako74."
   }
 }
