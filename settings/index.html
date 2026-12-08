@@ -523,7 +523,7 @@
       <select class="homey-form-select" data-f="type">${typeOpts}</select>
       ${fields}
       ${dev && !(d.type === 'usage' && d.metric === 'signal') ? autoDoneFields(d, dev) : ''}
-      ${dev && (dev.actions || []).length ? `<label class="homey-form-label">${esc(t('auto.reset_title'))}</label>
+      ${dev && d.type === 'usage' ? `<label class="homey-form-label">${esc(t('auto.reset_title'))}</label>
         <p class="ha-sub" style="margin:0">${esc(t('auto.reset_hint', { item: item.name }))}</p>` : ''}
       ${homeyUsers && homeyUsers.length ? `<label class="homey-form-label">${esc(t('settings.assignee'))}</label>
         <select class="homey-form-select" data-f="assigneeId">${userOptions(d.assigneeId, item.assignee ? t('settings.assignee_inherit', { name: item.assignee.name }) : t('settings.assignee_everyone'))}</select>` : ''}

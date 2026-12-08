@@ -328,13 +328,9 @@ class MaintenanceMonitorApp extends Homey.App {
   // All devices of other apps, with the capabilities that can be used for tracking.
   async getHomeyDevices() {
     const api = await this.getApi();
-    const [devices, zones, actions] = await Promise.all([api.devices.getDevices(), api.zones.getZones(), api.flow.getFlowCardActions().catch(() => ({}))]);
+    const [devices, zones] = await Promise.all([api.devices.getDevices(), api.zones.getZones()]);
     const language = this.homey.i18n.getLanguage();
     const title = t => (t && typeof t === 'object' ? t[language] || t.en || '' : t || '');
-    // Device actions without arguments (e.g. "Reset main brush life counter"), to run when a task is done.
-    const actionsOf = id => Object.values(actions)
-      .filter(c => c.ownerUri === `homey:device:${id}` && !(c.args || []).some(a => a.name !== 'device' && a.required !== false))
-      .map(c => ({ id: c.id, title: title(c.title) }));
     return Object.values(devices)
       .filter(d => !String(d.driverId || '').includes('nl.jacobsen.maintenancemonitor'))
       .map(d => ({
@@ -353,7 +349,6 @@ class MaintenanceMonitorApp extends Homey.App {
             value: c.value,
             setable: c.setable === true,
           })),
-        actions: actionsOf(d.id),
       }))
       .map(d => ({
         ...d,
