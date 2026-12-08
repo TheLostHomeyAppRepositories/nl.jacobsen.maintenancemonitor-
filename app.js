@@ -22,7 +22,7 @@ class MaintenanceMonitorApp extends Homey.App {
   async onInit() {
     // Defaults for the notification settings (only set when missing).
     const defaults = {
-      notify_soon: true, notify_due: true, notify_overdue: true, overdue_after_days: 7, notify_time: '09:00', daily_reminder: false, notify_assignee_only: false,
+      notify_soon: true, notify_due: true, notify_overdue: true, overdue_after_days: 7, notify_time: '09:00', daily_reminder: false,
     };
     for (const [key, value] of Object.entries(defaults)) {
       if (this.homey.settings.get(key) === null) this.homey.settings.set(key, value);
@@ -91,7 +91,7 @@ class MaintenanceMonitorApp extends Homey.App {
     // Own notification: in the Homey timeline, or as a push message to the person responsible only.
     if (this.homey.settings.get(`notify_${state.status}`) !== false) {
       const key = byAmount ? `notify.${state.status}_counter` : `notify.${state.status}`;
-      await this.notify(this.homey.__(key, { item: item.name, task: task.name, days }), assignee);
+      await this.notify(this.homey.__(key, { item: item.name, task: task.name, days }));
     }
     const tokens = {
       item: item.name, task: task.name, days, due_date: formatDate(state.dueDate), assignee: assignee ? assignee.name : '',
@@ -104,19 +104,9 @@ class MaintenanceMonitorApp extends Homey.App {
     }
   }
 
-  // Timeline notification, or a push message to one person (Homey's own "Send a push notification" card).
-  async notify(text, assignee) {
-    if (assignee && this.homey.settings.get('notify_assignee_only') === true) {
-      try {
-        const api = await this.getApi();
-        await api.flow.runFlowCardAction({
-          uri: 'homey:manager:mobile', id: 'homey:manager:mobile:push_text', args: { user: { id: assignee.id, name: assignee.name }, text },
-        });
-        return;
-      } catch (err) {
-        this.error(`Push to ${assignee.name} failed, using the timeline:`, err.message);
-      }
-    }
+  // Own notification in the Homey timeline. (A push to one person is not possible from an app: Homey does not let
+  // apps run its "Send a push notification" card. Flows can, with the trigger "A task of [person] is ...".)
+  async notify(text) {
     await this.homey.notifications.createNotification({ excerpt: text });
   }
 
@@ -162,31 +152,6 @@ class MaintenanceMonitorApp extends Homey.App {
     await this.homey.notifications.createNotification({
       excerpt: this.homey.__('notify.auto_done', { item: item.name, task: task.name }),
     });
-  }
-
-  // Done by the user: also run the chosen action on the linked device, e.g. reset its consumable counter.
-  async runResetAction({ item, task }) {
-    if (!item.link || !task.resetAction) return;
-    // Cloud devices do not always answer the first time: try again after 20 s and after another minute.
-    const waits = [0, 20 * 1000, 60 * 1000];
-    let lastError;
-    for (const [attempt, wait] of waits.entries()) {
-      if (wait) await new Promise(resolve => this.homey.setTimeout(resolve, wait));
-      try {
-        const api = await this.getApi();
-        await api.flow.runFlowCardAction({ uri: `homey:device:${item.link.id}`, id: task.resetAction.id, args: {} });
-        this.log(`Ran "${task.resetAction.title}" for "${task.name}" of "${item.name}" (attempt ${attempt + 1})`);
-        return;
-      } catch (err) {
-        lastError = err;
-        this.error(`Reset action failed for "${task.name}" (attempt ${attempt + 1}):`, err.message);
-      }
-    }
-    await this.homey.notifications.createNotification({
-      excerpt: this.homey.__('notify.reset_failed', {
-        item: item.name, task: task.name, action: task.resetAction.title, reason: lastError ? lastError.message : '',
-      }),
-    }).catch(() => {});
   }
 
   // Every "done" (app, widget, flow or device): flows can follow up, e.g. reset the counter in the device itself.

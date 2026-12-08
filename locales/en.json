@@ -19,7 +19,6 @@
     "due_counter": "🩺 __item__: time for __task__.",
     "overdue_counter": "🩺 __item__: __task__ has been due for a while.",
     "auto_done": "🩺 __item__: __task__ was marked done automatically.",
-    "reset_failed": "🩺 __item__: __task__ was marked done, but '__action__' on the device failed after 3 attempts (__reason__). Please do it in the device's own app.",
     "reminder_one": "🩺 Reminder: 1 task still open: __tasks__.",
     "reminder_many": "🩺 Reminder: __count__ tasks still open: __tasks__.",
     "reminder_more": " and __count__ more",
@@ -173,8 +172,7 @@
     "assignee": "Assigned to",
     "assignee_everyone": "Everyone",
     "assignee_inherit": "Same as the item (__name__)",
-    "assignee_hint": "Applies to all tasks of this item, unless you choose someone else for a task. Available in the flow cards as the tag \"Assigned to\".",
-    "notify_assignee_only": "Send notifications of tasks with a person responsible only as a push message to that person"
+    "assignee_hint": "Applies to all tasks of this item, unless you choose someone else for a task. Available in the flow cards as the tag \"Assigned to\". Tip: make a flow per person WHEN \"A task of [person] is due\" → THEN \"Send a push notification\" to that person."
   },
   "usage": {
     "link": "Link to a Homey device",
@@ -253,8 +251,7 @@
     "desc_on": "turns on / yes",
     "desc_equals": "becomes '__value__'",
     "desc_contains": "contains '__value__'",
-    "reset_title": "When done, also run on the device",
-    "reset_none": "Nothing",
-    "reset_short": "resets the device counter"
+    "reset_title": "Reset the device's counter on 'Done'",
+    "reset_hint": "Homey does not let an app run cards of other devices. So make a flow: WHEN 'A task of __item__ is done' (with the tag Task or Key) → THEN the card of your device, e.g. 'Reset filter life'."
   }
 }

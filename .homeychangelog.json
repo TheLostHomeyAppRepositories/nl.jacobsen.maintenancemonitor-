@@ -102,5 +102,9 @@
   "1.3.1": {
     "en": "Widget: a task on usage and date that is due because of the usage now shows how far the usage is (e.g. 100%) instead of the date. Thanks to Drako74.",
     "nl": "Widget: een taak op gebruik én datum die nodig is door het gebruik, toont nu hoe ver het gebruik is (bijv. 100%) in plaats van de datum. Met dank aan Drako74."
+  },
+  "1.3.2": {
+    "en": "Homey does not let apps run cards of other devices, so the app no longer tries to reset a device counter or send a push message itself (this never worked). Instead, the settings explain how to do it with a flow, using the triggers 'A task is done' and 'A task of [person] is ...'.",
+    "nl": "Homey staat niet toe dat apps kaarten van andere apparaten uitvoeren. De app probeert daarom niet meer zelf een teller van een apparaat terug te zetten of een pushmelding te sturen (dat werkte nooit). In de instellingen staat nu hoe je dat met een flow doet, met de triggers 'Een taak is gedaan' en 'Een taak van [persoon] is …'."
   }
 }
