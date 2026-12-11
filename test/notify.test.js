@@ -41,6 +41,18 @@ const app = {
   error() {},
 };
 
+// "Tick off on a rise" defaults to soil moisture only, and switching it keeps the tracking.
+assert.strictEqual(ItemManager.normalizeSource({ capability: 'measure_moisture', metric: 'level' }).doneOnRise, true);
+assert.strictEqual(ItemManager.normalizeSource({ capability: 'measure_salt_days_left', metric: 'level' }).doneOnRise, false);
+{
+  // As stored before 1.3.4: a normalised source without the new field.
+  const { doneOnRise, ...stored } = ItemManager.normalizeSource(store.items[0].tasks[0].source);
+  const prev = { ...store.items[0].tasks[0], source: stored, track: { ...defaultTrack(), last: 23, ref: 27 } };
+  const task = ItemManager.normalizeTask({ ...prev, source: { ...prev.source, doneOnRise: false } }, '2026-12-11', prev);
+  assert.strictEqual(task.source.doneOnRise, false);
+  assert.strictEqual(task.track.ref, 27);
+}
+
 (async () => {
   const items = new ItemManager(app);
   const set = value => items.applyUsage('plant', 'measure_moisture', value);

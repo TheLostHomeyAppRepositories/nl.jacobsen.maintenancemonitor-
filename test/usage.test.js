@@ -223,4 +223,40 @@ assert.strictEqual(evaluateTask(clean, '2026-11-14').status, 'ok');
   assert.strictEqual(bin.track.latched, false);
 }
 
+// Soil moisture: a rise of 3 points from the lowest value = watered, ticked off by itself (11-12).
+{
+  const { riseMeansDone } = require('../lib/usage');
+  const moisture = { capability: 'measure_moisture', metric: 'level', direction: 'down', units: '%' };
+  const plant = { type: 'usage', threshold: 21, leadPercent: 0, source: { ...moisture }, track: defaultTrack() };
+  applyValue(plant, 23, 0);
+  applyValue(plant, 22, 1); // a short dip
+  assert.strictEqual(applyValue(plant, 23, 2), 'event'); // back: only 1 point, not watered
+  applyValue(plant, 20, 3);
+  assert.strictEqual(evaluateTask(plant, '2026-12-11').status, 'due');
+  assert.strictEqual(applyValue(plant, 24, 4), 'reset'); // watered (+4): the caller marks it done
+  resetUsage(plant, 5);
+  assert.strictEqual(evaluateTask(plant, '2026-12-11').status, 'ok');
+  assert.strictEqual(applyValue(plant, 25, 6), 'event'); // still settling right after done: no second "done"
+  assert.strictEqual(applyValue(plant, 38, 6 * H), 'event'); // water soaking in hours later: the same watering
+  applyValue(plant, 20, 10 * 24 * H);
+  assert.strictEqual(applyValue(plant, 26, 10 * 24 * H + 1), 'reset'); // the next watering counts again
+  // Watered before it was due also counts.
+  const early = { type: 'usage', threshold: 21, source: { ...moisture }, track: defaultTrack() };
+  applyValue(early, 25, 0);
+  applyValue(early, 24, 1);
+  assert.strictEqual(applyValue(early, 27, 2 * H), 'reset');
+  // Switched off: a small rise is not a refill.
+  const off = { type: 'usage', threshold: 21, source: { ...moisture, doneOnRise: false }, track: defaultTrack() };
+  applyValue(off, 20, 0);
+  assert.strictEqual(applyValue(off, 24, 1), 'event');
+  // Salt days: off by default, an estimate that creeps up is not "refilled"; the big jump still is.
+  const salt2 = { type: 'usage', threshold: 7, source: { capability: 'measure_salt_days_left', metric: 'level', direction: 'down' }, track: defaultTrack() };
+  assert.strictEqual(riseMeansDone(salt2.source), false);
+  assert.strictEqual(riseMeansDone(moisture), true);
+  applyValue(salt2, 16, 0);
+  assert.strictEqual(applyValue(salt2, 22, 1), 'event');
+  applyValue(salt2, 16, 2);
+  assert.strictEqual(applyValue(salt2, 31, 3), 'reset');
+}
+
 console.log('usage tests ok');

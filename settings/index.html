@@ -363,6 +363,7 @@
         metric: task.source.metric, srcCap: task.source.capability, op: task.source.condition && task.source.condition.op,
         cmpValue: task.source.condition && task.source.condition.value, offDelayMin: task.source.offDelayMin, minRunMin: task.source.minRunMin,
         direction: task.source.direction || 'down', holdMin: task.source.holdMin ?? 10, autoClear: task.source.autoClear !== false,
+        doneOnRise: task.source.doneOnRise ?? task.source.capability === 'measure_moisture',
       });
     }
     Object.assign(d, autoDraft(task.autoDone), { assigneeId: task.assignee ? task.assignee.id : '' });
@@ -383,6 +384,7 @@
       task.source = {
         capability: d.srcCap, metric: d.metric || 'hours', condition: { op: d.op || 'true', value: d.cmpValue },
         offDelayMin: Number(d.offDelayMin ?? 3), minRunMin: Number(d.minRunMin ?? 1), units: usageUnit(d, dev), direction: d.direction || 'down',
+        ...(d.metric === 'level' ? { doneOnRise: d.doneOnRise ?? d.srcCap === 'measure_moisture' } : {}),
       };
     }
     task.autoDone = d.adOn && d.adCap ? { capability: d.adCap, op: d.adOp || 'true', value: d.adValue } : null;
@@ -392,7 +394,7 @@
     delete task.assigneeId;
     // Template hints (usage/level suggestions) are not task fields.
     if (typeof task.usage === 'object') delete task.usage;
-    ['metric', 'srcCap', 'op', 'cmpValue', 'offDelayMin', 'minRunMin', 'direction', 'holdMin', 'autoClear', 'adOn', 'adCap', 'adOp', 'adValue', 'level',
+    ['metric', 'srcCap', 'op', 'cmpValue', 'offDelayMin', 'minRunMin', 'direction', 'holdMin', 'autoClear', 'doneOnRise', 'adOn', 'adCap', 'adOp', 'adValue', 'level',
       'status', 'dueDate', 'days', 'progress', 'amountStatus'].forEach(k => delete task[k]);
     return task;
   }
@@ -443,7 +445,10 @@
       source = `<label class="homey-form-label">${esc(t('usage.level_cap'))}</label>
         <select class="homey-form-select" data-f="srcCap">${caps.map(c => `<option value="${esc(c.id)}" ${c.id === d.srcCap ? 'selected' : ''}>${esc(c.title)}${c.units ? ` (${esc(c.units)})` : ''} · ${esc(c.value ?? '–')}</option>`).join('')}</select>
         <label class="homey-form-label">${esc(t('usage.level_direction'))}</label>
-        <select class="homey-form-select" data-f="direction">${['down', 'up'].map(v => `<option value="${v}" ${v === (d.direction || 'down') ? 'selected' : ''}>${esc(t('usage.dir_' + v))}</option>`).join('')}</select>`;
+        <select class="homey-form-select" data-f="direction">${['down', 'up'].map(v => `<option value="${v}" ${v === (d.direction || 'down') ? 'selected' : ''}>${esc(t('usage.dir_' + v))}</option>`).join('')}</select>
+        <label class="homey-form-checkbox" style="margin-top:14px"><input class="homey-form-checkbox-input" type="checkbox" data-f="doneOnRise" ${(d.doneOnRise ?? d.srcCap === 'measure_moisture') ? 'checked' : ''} />
+          <span class="homey-form-checkbox-checkmark"></span><span class="homey-form-checkbox-text">${esc(t((d.direction || 'down') === 'up' ? 'usage.level_done_on_fall' : 'usage.level_done_on_rise'))}</span></label>
+        <p class="ha-sub" style="margin-top:8px">${esc(t('usage.level_done_hint'))}</p>`;
     } else if (metric === 'counter') {
       const caps = dev.capabilities.filter(c => c.type === 'number');
       source = `<label class="homey-form-label">${esc(t('usage.counter_cap'))}</label>
@@ -735,10 +740,11 @@
       if (f === 'metric') Object.assign(d, d.metric === 'level' ? MM.levelSource(dev, d.level) : d.metric === 'signal' ? { ...signalDefaults(dev), combine: false } : autoSource(dev, d.metric, 10));
       if (['srcCap', 'cmpValue'].includes(f)) d.auto = false;
       if (f === 'srcCap' && d.metric === 'signal') Object.assign(d, signalDefaults(dev, d.srcCap));
+      else if (f === 'srcCap' && d.metric === 'level') d.doneOnRise = d.srcCap === 'measure_moisture';
       else if (f === 'srcCap' && d.metric !== 'level') { const c = capOf(dev, d.srcCap); d.op = !c || c.type === 'boolean' ? 'true' : c.type === 'number' ? 'gt' : 'equals'; d.cmpValue = d.op === 'gt' ? 10 : ''; }
       if (f === 'adOn' && d.adOn && !d.adCap) { const c = dev && dev.capabilities.find(x => x.type === 'boolean'); if (c) Object.assign(d, { adCap: c.id, adOp: 'true' }); }
       if (f === 'adCap') { const c = capOf(dev, d.adCap); d.adOp = c && c.type === 'boolean' ? 'true' : 'equals'; d.adValue = ''; }
-      if (['type', 'metric', 'srcCap', 'combine', 'unit', 'adOn', 'adCap', 'adOp', 'adValue', 'op', 'autoClear'].includes(f)) render();
+      if (['type', 'metric', 'srcCap', 'combine', 'unit', 'adOn', 'adCap', 'adOp', 'adValue', 'op', 'autoClear', 'direction'].includes(f)) render();
       return;
     }
     if (!el.classList.contains('add-select') || !el.value) return;

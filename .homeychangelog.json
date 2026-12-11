@@ -112,7 +112,7 @@
     "nl": "De instellingen openen sneller en gebruiken minder geheugen (de flowkaarten van alle apparaten worden niet meer geladen)."
   },
   "1.3.4": {
-    "en": "A task on a device value (e.g. soil moisture) that reaches its limit now stays in 'To do' until the value is clearly back (2 points) or you mark it done, instead of disappearing again when the sensor wobbles around the limit. The same message comes at most once a day until the task is done.",
-    "nl": "Een taak op een apparaatwaarde (bijv. vochtigheid) die de grens bereikt, blijft nu in 'Te doen' staan tot de waarde duidelijk terug is (2 punten) of je hem afvinkt, in plaats van weer te verdwijnen als de sensor rond de grens schommelt. Dezelfde melding komt hooguit één keer per dag zolang de taak niet gedaan is."
+    "en": "A task on a device value (e.g. soil moisture) that reaches its limit now stays in 'To do' until the value is clearly back (2 points) or you mark it done, instead of disappearing again when the sensor wobbles around the limit. The same message comes at most once a day until the task is done. New option for a task on a device value: tick it off by itself when the value rises 3 points, e.g. soil moisture after watering (on by default for moisture sensors only).",
+    "nl": "Een taak op een apparaatwaarde (bijv. vochtigheid) die de grens bereikt, blijft nu in 'Te doen' staan tot de waarde duidelijk terug is (2 punten) of je hem afvinkt, in plaats van weer te verdwijnen als de sensor rond de grens schommelt. Dezelfde melding komt hooguit één keer per dag zolang de taak niet gedaan is. Nieuwe optie bij een taak op een apparaatwaarde: zelf afvinken als de waarde 3 punten stijgt, bijv. vochtigheid na water geven (standaard alleen aan voor vochtsensoren)."
   }
 }
