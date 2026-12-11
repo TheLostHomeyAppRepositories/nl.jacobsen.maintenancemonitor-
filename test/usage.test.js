@@ -189,4 +189,38 @@ assert.strictEqual(evaluateTask(clean, '2026-11-14').status, 'ok');
   assert.strictEqual(fresh.track.quiet, false);
 }
 
+// A level that wobbles around its threshold (soil moisture 22 <-> 23 %) stays due until clearly back or done (11-12).
+{
+  const plant = {
+    type: 'usage', threshold: 21, leadPercent: 0,
+    source: { capability: 'measure_moisture', metric: 'level', direction: 'down', units: '%' },
+    track: defaultTrack(),
+  };
+  applyValue(plant, 24, 0);
+  assert.strictEqual(evaluateTask(plant, '2026-12-11').status, 'ok');
+  applyValue(plant, 21, 1);
+  assert.strictEqual(evaluateTask(plant, '2026-12-11').status, 'due');
+  applyValue(plant, 22, 2); // one point back: still due
+  assert.strictEqual(evaluateTask(plant, '2026-12-11').status, 'due');
+  applyValue(plant, 23, 3); // two points back (watered): ok again
+  assert.strictEqual(evaluateTask(plant, '2026-12-11').status, 'ok');
+  applyValue(plant, 21, 4);
+  resetUsage(plant, 5); // done while the sensor still says 21: ok until the level moved away
+  assert.strictEqual(evaluateTask(plant, '2026-12-11').status, 'ok');
+  applyValue(plant, 21, 6);
+  assert.strictEqual(evaluateTask(plant, '2026-12-11').status, 'ok');
+  applyValue(plant, 22, 7);
+  applyValue(plant, 21, 8); // reached again after moving away: due
+  assert.strictEqual(evaluateTask(plant, '2026-12-11').status, 'due');
+  // Filling up (direction 'up'): back means at least 2 below the threshold, a small threshold uses half of it.
+  const bin = { type: 'usage', threshold: 1, source: { capability: 'bin_level', metric: 'level', direction: 'up' }, track: defaultTrack() };
+  applyValue(bin, 0, 0);
+  applyValue(bin, 1, 1);
+  assert.strictEqual(levelProgress(bin), 1);
+  applyValue(bin, 0.8, 2);
+  assert.strictEqual(levelProgress(bin), 1);
+  applyValue(bin, 0.5, 3);
+  assert.strictEqual(bin.track.latched, false);
+}
+
 console.log('usage tests ok');
